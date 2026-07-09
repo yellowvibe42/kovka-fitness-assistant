@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fitness Assistant — Куй массу. Каждый день.</title>
+<style>
+:root{
+  --bg:#15130f;
+  --surface:#211d18;
+  --surface-2:#2b251e;
+  --border:#3a332a;
+  --text:#f3ede2;
+  --text-dim:#a89d8c;
+  --ember:#ff5a2c;
+  --ember-2:#ff8a3d;
+  --gold:#e8b84b;
+  --violet:#8a6bd6;
+  --steel:#4d7cff;
+  --danger:#ef4444;
+  --radius:14px;
+  --font-display:"Oswald","Arial Narrow",sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:"Consolas","SFMono-Regular",monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:radial-gradient(1200px 800px at 50% -10%, #241f18 0%, var(--bg) 60%);
+  color:var(--text);
+  font-family:var(--font-body);
+  padding-bottom:76px;
+  min-height:100vh;
+}
+h1,h2,h3{
+  font-family:var(--font-display);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+  margin:0 0 8px;
+  font-weight:600;
+}
+.mono{font-family:var(--font-mono);}
+.app{max-width:520px;margin:0 auto;padding:16px 14px 8px;}
+.hidden{display:none !important;}
+
+/* Header */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 4px 18px;
+}
+.brand{display:flex;flex-direction:column;}
+.brand .logo{font-size:22px;color:var(--ember-2);}
+.brand .tagline{font-size:11px;color:var(--text-dim);text-transform:none;letter-spacing:0;}
+.streak-badge{
+  display:flex;align-items:center;gap:6px;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:999px;padding:6px 12px;font-family:var(--font-mono);font-size:13px;
+}
+
+/* Cards */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  margin-bottom:14px;
+}
+.card-title{font-size:13px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+
+/* Форма */
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px;}
+input,select,button{font-family:var(--font-body);font-size:15px;}
+input[type=text],input[type=number],input[type=time],select{
+  width:100%;padding:11px 12px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+  -webkit-appearance:none;appearance:none;
+}
+input:focus,select:focus{outline:2px solid var(--ember);outline-offset:1px;}
+.seg{display:flex;gap:8px;flex-wrap:wrap;}
+.seg button{
+  flex:1 1 auto;min-width:70px;padding:10px 8px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--text-dim);cursor:pointer;
+}
+.seg button.active{border-color:var(--ember);color:var(--text);background:linear-gradient(135deg,#3a2418,#2b1c14);}
+
+.btn{
+  display:block;width:100%;padding:13px;border-radius:12px;border:none;cursor:pointer;
+  font-family:var(--font-display);text-transform:uppercase;letter-spacing:.04em;font-size:15px;
+  background:linear-gradient(135deg,var(--ember),var(--ember-2));color:#1a0f08;font-weight:700;
+}
+.btn:active{transform:scale(.98);}
+.btn.secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+.btn.small{padding:9px;font-size:13px;width:auto;display:inline-block;}
+.btn.danger{background:var(--danger);color:#fff;}
+.btn:disabled{opacity:.5;}
+
+/* Temper bar (шкала закалки) */
+.temper{
+  height:16px;border-radius:999px;overflow:hidden;background:var(--surface-2);
+  border:1px solid var(--border);position:relative;
+}
+.temper-fill{
+  height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#5c5a58 0%,#c96b2e 25%,var(--gold) 50%,var(--violet) 75%,var(--steel) 100%);
+  background-size:400% 100%;
+  transition:width .5s ease;
+}
+.temper-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.temper-label{font-size:13px;color:var(--text-dim);}
+.temper-val{font-family:var(--font-mono);font-size:14px;}
+
+/* grid tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.tile .tv{font-family:var(--font-mono);font-size:22px;font-weight:700;}
+.tile .tl{font-size:12px;color:var(--text-dim);margin-top:2px;}
+.tile.wide{grid-column:1/-1;}
+
+/* nav */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(21,19,15,.96);backdrop-filter:blur(8px);
+  border-top:1px solid var(--border);
+  display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  z-index:50;
+}
+.tabbtn{
+  flex:1;background:none;border:none;color:var(--text-dim);
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 2px;cursor:pointer;font-size:11px;border-radius:10px;
+}
+.tabbtn .ic{font-size:19px;}
+.tabbtn.active{color:var(--ember-2);}
+
+/* meal quick buttons */
+.quickfoods{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.qf{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+  padding:10px;text-align:left;cursor:pointer;color:var(--text);
+}
+.qf .qfn{font-size:13px;font-weight:600;}
+.qf .qfm{font-size:11px;color:var(--text-dim);font-family:var(--font-mono);}
+
+.meal-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.meal-item:last-child{border-bottom:none;}
+.meal-item .mn{font-size:14px;}
+.meal-item .mm{font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+.meal-item .del{background:none;border:none;color:var(--text-dim);font-size:18px;cursor:pointer;padding:4px 8px;}
+
+.plan-day{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;}
+.plan-day.done{border-color:var(--gold);background:linear-gradient(135deg,#2b2414,#211d18);}
+.plan-day-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.ex-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--border);}
+.ex-row:last-child{border-bottom:none;}
+.ex-name{color:var(--text);}
+.ex-sr{color:var(--text-dim);font-family:var(--font-mono);}
+
+.tip{font-size:13px;color:var(--text-dim);line-height:1.5;padding:10px 12px;background:var(--surface-2);border-radius:10px;border-left:3px solid var(--ember);}
+
+.hr-badge{display:flex;align-items:center;gap:10px;}
+.hr-dot{width:10px;height:10px;border-radius:50%;background:var(--text-dim);}
+.hr-dot.live{background:var(--ember);box-shadow:0 0 8px var(--ember);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.zone-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);}
+.zone-row:last-child{border-bottom:none;}
+.zone-tag{font-family:var(--font-mono);color:var(--text-dim);}
+
+.weight-chart{width:100%;height:120px;}
+
+.notice{font-size:12px;color:var(--text-dim);padding:10px;background:var(--surface-2);border-radius:10px;margin-bottom:14px;}
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+  background:var(--surface-2);border:1px solid var(--ember);color:var(--text);
+  padding:10px 16px;border-radius:999px;font-size:13px;z-index:99;
+  opacity:0;pointer-events:none;transition:opacity .3s, transform .3s;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+.file-drop{
+  border:1.5px dashed var(--border);border-radius:12px;padding:18px;text-align:center;
+  color:var(--text-dim);font-size:13px;cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ONBOARDING -->
+  <section id="view-onboarding">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">КОВКА</div>
+        <div class="tagline">Fitness Assistant — куй массу. Каждый день.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Шаг 1. О тебе</div>
+      <div class="field">
+        <label>Пол</label>
+        <div class="seg" id="ob-gender">
+          <button type="button" data-val="male" class="active">Мужской</button>
+          <button type="button" data-val="female">Женский</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Возраст, лет</label>
+        <input type="number" id="ob-age" placeholder="25" min="14" max="90">
+      </div>
+      <div class="field">
+        <label>Вес, кг</label>
+        <input type="number" id="ob-weight" placeholder="70" min="30" max="250" step="0.1">
+      </div>
+      <div class="field">
+        <label>Рост, см</label>
+        <input type="number" id="ob-height" placeholder="178" min="120" max="230">
+      </div>
+      <div class="field">
+        <label>Уровень активности</label>
+        <select id="ob-activity">
+          <option value="1.2">Минимальный (сидячая работа)</option>
+          <option value="1.375" selected>Лёгкий (1–3 тренировки/нед)</option>
+          <option value="1.55">Средний (3–5 тренировок/нед)</option>
+          <option value="1.725">Высокий (6–7 тренировок/нед)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Профицит калорий на набор массы</label>
+        <div class="seg" id="ob-surplus">
+          <button type="button" data-val="250">+250</button>
+          <button type="button" data-val="350" class="active">+350</button>
+          <button type="button" data-val="500">+500</button>
+        </div>
+      </div>
+      <button class="btn" id="ob-submit">Рассчитать норму</button>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <section id="view-app" class="hidden">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">КОВКА</div>
+        <div class="tagline">Куй массу. Каждый день.</div>
+      </div>
+      <div class="streak-badge">🔥 <span id="streak-count">0</span> дней</div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard">
+      <div class="card">
+        <div class="card-title">Калории сегодня</div>
+        <div class="temper-row">
+          <span class="temper-val mono" id="dash-cal-val">0 / 0 ккал</span>
+        </div>
+        <div class="temper"><div class="temper-fill" id="dash-cal-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Белок сегодня</div>
+        <div class="temper-row">
+          <span class="temper-val mono" id="dash-prot-val">0 / 0 г</span>
+        </div>
+        <div class="temper"><div class="temper-fill" id="dash-prot-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">
+          <div class="tv" id="dash-workout-status">—</div>
+          <div class="tl">Тренировка сегодня</div>
+        </div>
+        <div class="tile">
+          <div class="tv mono" id="dash-steps">0</div>
+          <div class="tl">Шагов сегодня</div>
+        </div>
+        <div class="tile">
+          <div class="tv mono" id="dash-hr">— уд/мин</div>
+          <div class="tl">Средний пульс</div>
+        </div>
+        <div class="tile">
+          <div class="tv mono" id="dash-weight">— кг</div>
+          <div class="tl">Последний вес</div>
+        </div>
+        <div class="tile wide">
+          <div class="tl" style="margin-bottom:6px;">💡 Совет дня</div>
+          <div style="font-size:13px;" id="dash-tip"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="card-title">Напоминание о тренировке</div>
+        <div class="field" style="margin-bottom:10px;">
+          <input type="time" id="rem-time" value="18:00">
+        </div>
+        <button class="btn secondary" id="rem-toggle">Включить напоминание</button>
+        <div class="notice" style="margin-top:10px;">Напоминание работает только пока вкладка открыта в браузере — это не системное push-уведомление.</div>
+      </div>
+    </div>
+
+    <!-- WORKOUTS -->
+    <div id="tab-workouts" class="hidden">
+      <div class="card">
+        <div class="card-title">План тренировок</div>
+        <div class="seg">
+          <button type="button" id="plan-ul" data-val="ul">Верх/Низ (4 дня)</button>
+          <button type="button" id="plan-ppl" data-val="ppl">PPL (6 дней)</button>
+        </div>
+      </div>
+      <div id="plan-days"></div>
+      <div class="card">
+        <div class="card-title">Прогрессия нагрузки</div>
+        <div class="tip">Каждую неделю старайся добавлять вес или повторы в базовых упражнениях. Держи запас 1–3 повтора до отказа. Полностью обновляй программу каждые 8–12 недель, чтобы избежать плато.</div>
+      </div>
+    </div>
+
+    <!-- NUTRITION -->
+    <div id="tab-nutrition" class="hidden">
+      <div class="card">
+        <div class="card-title">Быстрое добавление</div>
+        <div class="quickfoods" id="quickfoods"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Добавить свой продукт</div>
+        <div class="field"><label>Название</label><input type="text" id="food-name"></div>
+        <div class="field"><label>Калории</label><input type="number" id="food-cal" min="0"></div>
+        <div class="field"><label>Белки, г</label><input type="number" id="food-prot" min="0"></div>
+        <div class="field"><label>Углеводы, г</label><input type="number" id="food-carb" min="0"></div>
+        <div class="field"><label>Жиры, г</label><input type="number" id="food-fat" min="0"></div>
+        <button class="btn" id="food-add-btn">Добавить в дневник</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Дневник питания — сегодня</div>
+        <div id="meal-list"></div>
+        <div style="margin-top:10px;font-family:var(--font-mono);font-size:13px;color:var(--text-dim);" id="meal-totals"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Советы по питанию</div>
+        <div class="tip" style="margin-bottom:8px;">Держи стабильный профицит — резкие скачки калорий чаще идут в жир, а не в мышцы.</div>
+        <div class="tip" style="margin-bottom:8px;">Распредели белок равномерно по 3–5 приёмам пищи — так он усваивается эффективнее.</div>
+        <div class="tip" style="margin-bottom:8px;">Основную часть углеводов ешь вокруг тренировки — до и после.</div>
+        <div class="tip" style="margin-bottom:8px;">Пей достаточно воды — 30–40 мл на кг веса в день.</div>
+        <div class="tip" style="margin-bottom:8px;">Спи 7–9 часов — рост мышц происходит во время восстановления.</div>
+        <div class="tip">Целевой темп набора — 0.25–0.5 кг в неделю. Быстрее — почти всегда жир.</div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div id="tab-activity" class="hidden">
+      <div class="card">
+        <div class="card-title">Пульс по Bluetooth</div>
+        <div class="hr-badge" style="margin-bottom:12px;">
+          <div class="hr-dot" id="hr-dot"></div>
+          <span id="hr-live-val" class="mono">не подключено</span>
+        </div>
+        <button class="btn secondary" id="bt-connect">Подключить BLE-датчик пульса</button>
+        <div class="notice" style="margin-top:10px;">Работает только с устройствами, открыто транслирующими пульс по стандарту BLE Heart Rate. Часы, монопольно связанные с фирменным приложением, могут не позволить подключение из браузера.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Импорт CSV (шаги/пульс)</div>
+        <div class="file-drop" id="csv-drop">Нажми, чтобы выбрать CSV-файл<br><span class="mono" style="font-size:11px;">колонки: date, steps, heart_rate</span></div>
+        <input type="file" id="csv-input" accept=".csv" class="hidden">
+      </div>
+
+      <div class="card">
+        <div class="card-title">Ручной ввод за сегодня</div>
+        <div class="field"><label>Шаги</label><input type="number" id="man-steps" min="0"></div>
+        <div class="field"><label>Средний пульс</label><input type="number" id="man-hr" min="0"></div>
+        <div class="field"><label>Вес тела, кг</label><input type="number" id="man-weight" step="0.1" min="0"></div>
+        <button class="btn" id="man-save">Сохранить</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Зоны пульса</div>
+        <div id="hr-zones"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">График веса</div>
+        <svg class="weight-chart" id="weight-chart" viewBox="0 0 300 120"></svg>
+      </div>
+    </div>
+
+  </section>
+
+  <nav class="tabbar hidden" id="tabbar">
+    <button class="tabbtn active" data-tab="dashboard"><span class="ic">🏠</span>Дашборд</button>
+    <button class="tabbtn" data-tab="workouts"><span class="ic">🏋️</span>Тренировки</button>
+    <button class="tabbtn" data-tab="nutrition"><span class="ic">🍗</span>Питание</button>
+    <button class="tabbtn" data-tab="activity"><span class="ic">📈</span>Активность</button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- IndexedDB persistent storage layer ---------- */
+const DB_NAME="fitness_assistant_db", DB_VER=1, STORE="kv";
+let dbp = new Promise((resolve,reject)=>{
+  const req = indexedDB.open(DB_NAME, DB_VER);
+  req.onupgradeneeded = ()=>{ req.result.createObjectStore(STORE); };
+  req.onsuccess = ()=>resolve(req.result);
+  req.onerror = ()=>reject(req.error);
+});
+function idbGet(key){
+  return dbp.then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,"readonly");
+    const r=tx.objectStore(STORE).get(key);
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  }));
+}
+function idbSet(key,val){
+  return dbp.then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,"readwrite");
+    tx.objectStore(STORE).put(val,key);
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+  }));
+}
+function idbKeysWithPrefix(prefix){
+  return dbp.then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,"readonly");
+    const store=tx.objectStore(STORE);
+    const keys=[];
+    const req = store.openKeyCursor ? store.openKeyCursor() : store.openCursor();
+    req.onsuccess=(e)=>{
+      const cur=e.target.result;
+      if(cur){
+        if(String(cur.key).startsWith(prefix)) keys.push(cur.key);
+        cur.continue();
+      } else res(keys);
+    };
+    req.onerror=()=>rej(req.error);
+  }));
+}
+
+function todayKey(d){
+  d=d||new Date();
+  const p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+
+/* ---------- Toast ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ---------- Static data ---------- */
+const QUICK_FOODS=[
+  {n:"Овсянка 100г",c:370,p:13,cb:59,f:7},
+  {n:"Куриная грудка 150г",c:248,p:46,cb:0,f:5},
+  {n:"Творог 5% 200г",c:242,p:34,cb:6,f:10},
+  {n:"Гейнер (порция)",c:480,p:25,cb:80,f:5},
+  {n:"Рис отварной 200г",c:260,p:5,cb:56,f:1},
+  {n:"Яйца 3 шт",c:234,p:19,cb:1,f:16},
+  {n:"Говядина 150г",c:375,p:39,cb:0,f:24},
+  {n:"Банан 1 шт",c:105,p:1,cb:27,f:0},
+  {n:"Арахисовая паста 30г",c:180,p:7,cb:6,f:16},
+  {n:"Греческий йогурт 200г",c:190,p:20,cb:11,f:7},
+];
+
+const PLANS={
+  ul:{
+    name:"Верх/Низ",
+    days:[
+      {title:"День 1 · Верх (силовой)",ex:[["Жим штанги лёжа","4×5"],["Тяга штанги в наклоне","4×5"],["Жим стоя","3×6"],["Подтягивания","3×8"],["Сгибания на бицепс","3×10"]]},
+      {title:"День 2 · Низ (силовой)",ex:[["Приседания со штангой","4×5"],["Румынская тяга","3×6"],["Жим ногами","3×10"],["Икры стоя","4×12"],["Планка","3×45с"]]},
+      {title:"День 3 · Верх (объёмный)",ex:[["Жим гантелей на наклонной","4×10"],["Тяга блока к поясу","4×10"],["Разведения гантелей","3×12"],["Французский жим","3×12"],["Молотки","3×12"]]},
+      {title:"День 4 · Низ (объёмный)",ex:[["Фронтальные приседания","4×8"],["Выпады","3×10"],["Сгибания ног лёжа","3×12"],["Подъём на носки","4×15"],["Скручивания","3×15"]]},
+    ]
+  },
+  ppl:{
+    name:"Тяни-Толкай-Ноги",
+    days:[
+      {title:"День 1 · Push",ex:[["Жим лёжа","4×6"],["Жим гантелей на наклонной","3×10"],["Жим стоя","3×8"],["Разгибания на трицепс","3×12"]]},
+      {title:"День 2 · Pull",ex:[["Становая тяга","3×5"],["Подтягивания","4×8"],["Тяга штанги в наклоне","3×8"],["Сгибания на бицепс","3×12"]]},
+      {title:"День 3 · Ноги",ex:[["Приседания","4×6"],["Румынская тяга","3×8"],["Жим ногами","3×10"],["Икры","4×15"]]},
+      {title:"День 4 · Push",ex:[["Жим гантелей лёжа","4×8"],["Армейский жим","3×8"],["Разведения в кроссовере","3×12"],["Французский жим","3×12"]]},
+      {title:"День 5 · Pull",ex:[["Тяга блока","4×10"],["Тяга гантели одной рукой","3×10"],["Шраги","3×12"],["Молотки","3×12"]]},
+      {title:"День 6 · Ноги",ex:[["Фронтальные приседания","4×8"],["Выпады с гантелями","3×10"],["Сгибания ног","3×12"],["Подъём на носки сидя","4×15"]]},
+    ]
+  }
+};
+
+const TIPS=[
+  "Стабильный профицит калорий важнее его размера — держи курс без скачков.",
+  "Белок в каждом приёме пищи ускоряет синтез мышечного белка.",
+  "Прогрессия нагрузки — главный двигатель роста мышц, не забывай её отслеживать.",
+  "Сон 7–9 часов влияет на набор массы не меньше, чем питание.",
+  "Углеводы вокруг тренировки помогают с производительностью и восстановлением.",
+  "Вода важна для транспорта нутриентов и работы суставов под нагрузкой.",
+  "Не гонись за скоростью набора — 0.25–0.5 кг в неделю — оптимальный темп.",
+];
+
+/* ---------- State ---------- */
+let profile=null;
+let selectedPlan="ul";
+let reminder={enabled:false,time:"18:00"};
+let reminderTimer=null;
+let bleDevice=null, bleServer=null;
+
+/* ---------- Onboarding ---------- */
+function setupSegButtons(containerId){
+  const c=document.getElementById(containerId);
+  c.addEventListener("click",e=>{
+    const b=e.target.closest("button");
+    if(!b) return;
+    [...c.children].forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+  });
+}
+setupSegButtons("ob-gender");
+setupSegButtons("ob-surplus");
+
+function calcTargets(p){
+  const w=p.weight, h=p.height, a=p.age;
+  let bmr;
+  if(p.gender==="male") bmr = 10*w + 6.25*h - 5*a + 5;
+  else bmr = 10*w + 6.25*h - 5*a - 161;
+  const tdee = bmr * p.activity;
+  const calTarget = Math.round(tdee + p.surplus);
+  const protein = Math.round(1.8*w);
+  const fat = Math.round((calTarget*0.27)/9);
+  const carbsCal = calTarget - protein*4 - fat*9;
+  const carbs = Math.round(Math.max(carbsCal,0)/4);
+  return {calories:calTarget, protein, fat, carbs, bmr:Math.round(bmr), tdee:Math.round(tdee)};
+}
+
+document.getElementById("ob-submit").addEventListener("click", async ()=>{
+  const gender=document.querySelector("#ob-gender button.active").dataset.val;
+  const surplus=Number(document.querySelector("#ob-surplus button.active").dataset.val);
+  const age=Number(document.getElementById("ob-age").value);
+  const weight=Number(document.getElementById("ob-weight").value);
+  const height=Number(document.getElementById("ob-height").value);
+  const activity=Number(document.getElementById("ob-activity").value);
+  if(!age||!weight||!height){ toast("Заполни все поля"); return; }
+  const p={gender,age,weight,height,activity,surplus};
+  const targets=calcTargets(p);
+  profile={...p,...targets};
+  await idbSet("profile",profile);
+  await enterApp();
+});
+
+/* ---------- Tabs ---------- */
+document.getElementById("tabbar").addEventListener("click",e=>{
+  const b=e.target.closest(".tabbtn");
+  if(!b) return;
+  document.querySelectorAll(".tabbtn").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll("[id^=tab-]").forEach(x=>x.classList.add("hidden"));
+  document.getElementById("tab-"+b.dataset.tab).classList.remove("hidden");
+  if(b.dataset.tab==="activity") renderWeightChart();
+});
+
+/* ---------- Dashboard ---------- */
+async function renderDashboard(){
+  const tk=todayKey();
+  const meals = await idbGet("meals:"+tk) || [];
+  const totalCal = meals.reduce((s,m)=>s+m.cal,0);
+  const totalProt = meals.reduce((s,m)=>s+m.prot,0);
+
+  const calPct=Math.min(100, Math.round(totalCal/profile.calories*100));
+  const protPct=Math.min(100, Math.round(totalProt/profile.protein*100));
+  document.getElementById("dash-cal-val").textContent=`${totalCal} / ${profile.calories} ккал`;
+  document.getElementById("dash-cal-bar").style.width=calPct+"%";
+  document.getElementById("dash-prot-val").textContent=`${totalProt} / ${profile.protein} г`;
+  document.getElementById("dash-prot-bar").style.width=protPct+"%";
+
+  const wlog = await idbGet("workoutlog:"+tk);
+  document.getElementById("dash-workout-status").textContent = wlog ? "Готово ✓" : "Не выполнена";
+
+  const act = await idbGet("activity:"+tk) || {};
+  document.getElementById("dash-steps").textContent = act.steps ? act.steps : "0";
+  document.getElementById("dash-hr").textContent = act.heart_rate ? act.heart_rate+" уд/мин" : "— уд/мин";
+
+  const lastWeight = await getLastWeight();
+  document.getElementById("dash-weight").textContent = lastWeight ? lastWeight+" кг" : "— кг";
+
+  document.getElementById("dash-tip").textContent = TIPS[new Date().getDate()%TIPS.length];
+
+  await renderStreak();
+}
+
+async function getLastWeight(){
+  const keys = await idbKeysWithPrefix("activity:");
+  let latest=null, latestDate=null;
+  for(const k of keys){
+    const v = await idbGet(k);
+    if(v && v.weight){
+      const d=k.split(":")[1];
+      if(!latestDate || d>latestDate){ latestDate=d; latest=v.weight; }
+    }
+  }
+  return latest;
+}
+
+async function renderStreak(){
+  const keys = await idbKeysWithPrefix("workoutlog:");
+  const dates = new Set(keys.map(k=>k.split(":")[1]));
+  let streak=0;
+  let d=new Date();
+  // if today not done yet, streak counts consecutive days ending yesterday or today
+  while(true){
+    const k=todayKey(d);
+    if(dates.has(k)){ streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  document.getElementById("streak-count").textContent=streak;
+}
+
+/* ---------- Reminders ---------- */
+async function loadReminder(){
+  const r = await idbGet("reminder");
+  if(r) reminder=r;
+  document.getElementById("rem-time").value=reminder.time;
+  updateReminderButton();
+  if(reminder.enabled) armReminder();
+}
+function updateReminderButton(){
+  const b=document.getElementById("rem-toggle");
+  b.textContent = reminder.enabled ? "Выключить напоминание" : "Включить напоминание";
+}
+function armReminder(){
+  clearInterval(reminderTimer);
+  reminderTimer=setInterval(()=>{
+    const now=new Date();
+    const cur=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    if(cur===reminder.time && now.getSeconds()<10){
+      fireReminder();
+    }
+  },8000);
+}
+function fireReminder(){
+  if(Notification && Notification.permission==="granted"){
+    new Notification("КОВКА — время тренировки", {body:"Пора ковать массу. Открой план тренировок."});
+  } else {
+    toast("Время тренировки! 🏋️");
+  }
+}
+document.getElementById("rem-toggle").addEventListener("click", async ()=>{
+  if(!reminder.enabled){
+    if(window.Notification && Notification.permission!=="granted"){
+      try{ await Notification.requestPermission(); }catch(e){}
+    }
+    reminder.enabled=true;
+    armReminder();
+  } else {
+    reminder.enabled=false;
+    clearInterval(reminderTimer);
+  }
+  await idbSet("reminder",reminder);
+  updateReminderButton();
+});
+document.getElementById("rem-time").addEventListener("change", async (e)=>{
+  reminder.time=e.target.value;
+  await idbSet("reminder",reminder);
+});
+
+/* ---------- Workouts ---------- */
+document.getElementById("plan-ul").addEventListener("click",()=>choosePlan("ul"));
+document.getElementById("plan-ppl").addEventListener("click",()=>choosePlan("ppl"));
+async function choosePlan(p){
+  selectedPlan=p;
+  await idbSet("selectedPlan",p);
+  renderWorkouts();
+}
+async function renderWorkouts(){
+  document.getElementById("plan-ul").classList.toggle("active",selectedPlan==="ul");
+  document.getElementById("plan-ppl").classList.toggle("active",selectedPlan==="ppl");
+  const plan=PLANS[selectedPlan];
+  const tk=todayKey();
+  const wlog = await idbGet("workoutlog:"+tk);
+  const container=document.getElementById("plan-days");
+  container.innerHTML="";
+  plan.days.forEach((day,idx)=>{
+    const done = wlog && wlog.dayIndex===idx && wlog.plan===selectedPlan;
+    const el=document.createElement("div");
+    el.className="plan-day"+(done?" done":"");
+    el.innerHTML=`
+      <div class="plan-day-title">
+        <h3 style="font-size:15px;margin:0;">${day.title}</h3>
+      </div>
+      ${day.ex.map(([n,sr])=>`<div class="ex-row"><span class="ex-name">${n}</span><span class="ex-sr">${sr}</span></div>`).join("")}
+      <button class="btn ${done?'secondary':''}" style="margin-top:10px;" data-idx="${idx}">${done?'Выполнено сегодня ✓':'Отметить как выполненную'}</button>
+    `;
+    container.appendChild(el);
+  });
+  container.querySelectorAll("button[data-idx]").forEach(b=>{
+    b.addEventListener("click", async ()=>{
+      const idx=Number(b.dataset.idx);
+      await idbSet("workoutlog:"+todayKey(), {dayIndex:idx, plan:selectedPlan});
+      toast("Тренировка засчитана! 🔥");
+      renderWorkouts();
+      renderDashboard();
+    });
+  });
+}
+
+/* ---------- Nutrition ---------- */
+function renderQuickFoods(){
+  const c=document.getElementById("quickfoods");
+  c.innerHTML="";
+  QUICK_FOODS.forEach(f=>{
+    const b=document.createElement("button");
+    b.className="qf";
+    b.innerHTML=`<div class="qfn">${f.n}</div><div class="qfm">${f.c} ккал · Б${f.p} У${f.cb} Ж${f.f}</div>`;
+    b.addEventListener("click",()=>addMeal({name:f.n,cal:f.c,prot:f.p,carb:f.cb,fat:f.f}));
+    c.appendChild(b);
+  });
+}
+async function addMeal(m){
+  const tk=todayKey();
+  const meals = await idbGet("meals:"+tk) || [];
+  meals.push({...m, id:Date.now()});
+  await idbSet("meals:"+tk, meals);
+  toast(`${m.name} добавлено`);
+  renderMeals();
+  renderDashboard();
+}
+document.getElementById("food-add-btn").addEventListener("click",()=>{
+  const name=document.getElementById("food-name").value.trim();
+  const cal=Number(document.getElementById("food-cal").value)||0;
+  const prot=Number(document.getElementById("food-prot").value)||0;
+  const carb=Number(document.getElementById("food-carb").value)||0;
+  const fat=Number(document.getElementById("food-fat").value)||0;
+  if(!name){ toast("Введи название продукта"); return; }
+  addMeal({name,cal,prot,carb,fat});
+  ["food-name","food-cal","food-prot","food-carb","food-fat"].forEach(id=>document.getElementById(id).value="");
+});
+async function renderMeals(){
+  const tk=todayKey();
+  const meals = await idbGet("meals:"+tk) || [];
+  const list=document.getElementById("meal-list");
+  list.innerHTML = meals.length ? "" : '<div class="notice">Пока пусто. Добавь первый приём пищи.</div>';
+  meals.forEach(m=>{
+    const el=document.createElement("div");
+    el.className="meal-item";
+    el.innerHTML=`
+      <div><div class="mn">${m.name}</div><div class="mm">${m.cal} ккал · Б${m.prot} У${m.carb} Ж${m.fat}</div></div>
+      <button class="del" data-id="${m.id}">✕</button>
+    `;
+    list.appendChild(el);
+  });
+  list.querySelectorAll(".del").forEach(b=>{
+    b.addEventListener("click", async ()=>{
+      const id=Number(b.dataset.id);
+      const filtered = meals.filter(m=>m.id!==id);
+      await idbSet("meals:"+tk, filtered);
+      renderMeals();
+      renderDashboard();
+    });
+  });
+  const totals=meals.reduce((s,m)=>({cal:s.cal+m.cal,prot:s.prot+m.prot,carb:s.carb+m.carb,fat:s.fat+m.fat}),{cal:0,prot:0,carb:0,fat:0});
+  document.getElementById("meal-totals").textContent=`Итого: ${totals.cal} ккал · Белки ${totals.prot}г · Углеводы ${totals.carb}г · Жиры ${totals.fat}г`;
+}
+
+/* ---------- Activity: BLE Heart Rate ---------- */
+document.getElementById("bt-connect").addEventListener("click", async ()=>{
+  if(!navigator.bluetooth){ toast("Web Bluetooth не поддерживается этим браузером"); return; }
+  try{
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters:[{services:["heart_rate"]}]
+    });
+    bleServer = await bleDevice.gatt.connect();
+    const service = await bleServer.getPrimaryService("heart_rate");
+    const char = await service.getCharacteristic("heart_rate_measurement");
+    await char.startNotifications();
+    char.addEventListener("characteristicvaluechanged", onHeartRate);
+    document.getElementById("hr-dot").classList.add("live");
+    document.getElementById("hr-live-val").textContent="подключено…";
+    toast("BLE-датчик подключён");
+  }catch(err){
+    toast("Не удалось подключиться: "+err.message);
+  }
+});
+let hrSamples=[];
+async function onHeartRate(e){
+  const v=e.target.value;
+  const flags=v.getUint8(0);
+  const rate16 = flags & 0x1;
+  const hr = rate16 ? v.getUint16(1,true) : v.getUint8(1);
+  document.getElementById("hr-live-val").textContent=hr+" уд/мин";
+  hrSamples.push(hr);
+  const avg=Math.round(hrSamples.reduce((a,b)=>a+b,0)/hrSamples.length);
+  const tk=todayKey();
+  const act = await idbGet("activity:"+tk) || {};
+  act.heart_rate=avg;
+  await idbSet("activity:"+tk, act);
+  renderDashboard();
+}
+
+/* ---------- CSV import ---------- */
+document.getElementById("csv-drop").addEventListener("click",()=>document.getElementById("csv-input").click());
+document.getElementById("csv-input").addEventListener("change", async (e)=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  const text=await file.text();
+  const lines=text.trim().split(/\r?\n/);
+  const header=lines[0].toLowerCase().split(",").map(s=>s.trim());
+  const idxDate=header.indexOf("date");
+  const idxSteps=header.indexOf("steps");
+  const idxHr=header.indexOf("heart_rate");
+  if(idxDate===-1){ toast("CSV должен содержать колонку date"); return; }
+  let count=0;
+  for(let i=1;i<lines.length;i++){
+    if(!lines[i].trim()) continue;
+    const cols=lines[i].split(",").map(s=>s.trim());
+    const date=cols[idxDate];
+    if(!date) continue;
+    const existing = await idbGet("activity:"+date) || {};
+    if(idxSteps!==-1 && cols[idxSteps]) existing.steps = Number(cols[idxSteps]);
+    if(idxHr!==-1 && cols[idxHr]) existing.heart_rate = Number(cols[idxHr]);
+    await idbSet("activity:"+date, existing);
+    count++;
+  }
+  toast(`Импортировано записей: ${count}`);
+  renderDashboard();
+  renderWeightChart();
+});
+
+/* ---------- Manual entry ---------- */
+document.getElementById("man-save").addEventListener("click", async ()=>{
+  const tk=todayKey();
+  const act = await idbGet("activity:"+tk) || {};
+  const steps=document.getElementById("man-steps").value;
+  const hr=document.getElementById("man-hr").value;
+  const w=document.getElementById("man-weight").value;
+  if(steps) act.steps=Number(steps);
+  if(hr) act.heart_rate=Number(hr);
+  if(w) act.weight=Number(w);
+  await idbSet("activity:"+tk, act);
+  toast("Сохранено");
+  renderDashboard();
+  renderWeightChart();
+});
+
+/* ---------- HR zones ---------- */
+function renderHrZones(){
+  const max=220-profile.age;
+  const zones=[
+    ["Разминка",0.5,0.6],
+    ["Жиросжигание",0.6,0.7],
+    ["Аэробная",0.7,0.8],
+    ["Анаэробная",0.8,0.9],
+    ["Максимум",0.9,1.0],
+  ];
+  const c=document.getElementById("hr-zones");
+  c.innerHTML=zones.map(([n,lo,hi])=>`
+    <div class="zone-row"><span>${n}</span><span class="zone-tag">${Math.round(max*lo)}–${Math.round(max*hi)} уд/мин</span></div>
+  `).join("");
+}
+
+/* ---------- Weight chart ---------- */
+async function renderWeightChart(){
+  const keys = (await idbKeysWithPrefix("activity:")).sort();
+  const points=[];
+  for(const k of keys){
+    const v = await idbGet(k);
+    if(v && v.weight) points.push({date:k.split(":")[1], weight:v.weight});
+  }
+  const last=points.slice(-14);
+  const svg=document.getElementById("weight-chart");
+  if(last.length<2){
+    svg.innerHTML=`<text x="150" y="60" fill="#a89d8c" font-size="10" text-anchor="middle">Недостаточно данных для графика</text>`;
+    return;
+  }
+  const weights=last.map(p=>p.weight);
+  const min=Math.min(...weights)-0.5, max=Math.max(...weights)+0.5;
+  const w=300,h=120,pad=10;
+  const stepX=(w-2*pad)/(last.length-1);
+  const pts=last.map((p,i)=>{
+    const x=pad+i*stepX;
+    const y=h-pad-((p.weight-min)/(max-min))*(h-2*pad);
+    return `${x},${y}`;
+  });
+  svg.innerHTML=`
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#ff8a3d" stroke-width="2"/>
+    ${pts.map(p=>{const [x,y]=p.split(",");return `<circle cx="${x}" cy="${y}" r="2.5" fill="#e8b84b"/>`;}).join("")}
+  `;
+}
+
+/* ---------- App boot ---------- */
+async function enterApp(){
+  document.getElementById("view-onboarding").classList.add("hidden");
+  document.getElementById("view-app").classList.remove("hidden");
+  document.getElementById("tabbar").classList.remove("hidden");
+  renderHrZones();
+  renderQuickFoods();
+  await renderMeals();
+  await renderWorkouts();
+  await renderDashboard();
+  await loadReminder();
+  renderWeightChart();
+}
+
+(async function init(){
+  profile = await idbGet("profile");
+  selectedPlan = await idbGet("selectedPlan") || "ul";
+  if(profile){
+    await enterApp();
+  }
+})();
+
+})();
+</script>
+</body>
+</html>
